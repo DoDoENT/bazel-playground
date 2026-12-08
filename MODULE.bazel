@@ -188,6 +188,18 @@ bazel_dep(name = "rules_java", version = "10.0.0")
 bazel_dep(name = "protobuf", version = "36.2")
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
+# rules_java 10 removed the `compatibility_proxy` extension that rules_jvm_external 7.2 still uses.
+# TODO: remove this patch once a rules_jvm_external release containing
+# https://github.com/bazel-contrib/rules_jvm_external/pull/1666 is available
+single_version_override(
+    module_name = "rules_jvm_external",
+    version = "7.2",
+    patch_strip = 1,
+    patches = [
+        "//3rdparty:rules_jvm_external.patch",
+    ],
+)
+
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 maven.install(
     name = "android_test_deps",

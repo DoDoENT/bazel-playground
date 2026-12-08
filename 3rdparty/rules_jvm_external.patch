@@ -1,0 +1,108 @@
+diff --git a/MODULE.bazel b/MODULE.bazel
+index a817d18..e8a6546 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -22,12 +22,6 @@ bazel_dep(name = "aspect_bazel_lib", version = "2.20.0", dev_dependency = True)
+ bazel_dep(name = "protobuf", version = "33.4", dev_dependency = True)
+ bazel_dep(name = "stardoc", version = "0.7.2", dev_dependency = True, repo_name = "io_bazel_stardoc")
+ 
+-# Use compatibility_proxy for Bazel 7 compatibility with rules_java 9.x
+-# For Bazel 8+, this uses rules_java implementations
+-# For Bazel 7, this falls back to native Java rules
+-compat_proxy = use_extension("@rules_java//java:rules_java_deps.bzl", "compatibility_proxy")
+-use_repo(compat_proxy, "compatibility_proxy")
+-
+ maven = use_extension(":extensions.bzl", "maven")
+ 
+ _MAVEN_VERSION = "3.9.10"
+diff --git a/private/rules/coursier.bzl b/private/rules/coursier.bzl
+index 5741a9c..18abced 100644
+--- a/private/rules/coursier.bzl
++++ b/private/rules/coursier.bzl
+@@ -42,7 +42,9 @@ load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
+ load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
+ load("@package_metadata//rules:package_metadata.bzl", "package_metadata")
+ load("@rules_license//rules:package_info.bzl", "package_info")
+-load("@compatibility_proxy//:proxy.bzl", "java_binary", "java_library", "java_plugin")
++load("@rules_java//java:java_binary.bzl", "java_binary")
++load("@rules_java//java:java_library.bzl", "java_library")
++load("@rules_java//java:java_plugin.bzl", "java_plugin")
+ load("@rules_jvm_external//private/rules:pin_dependencies.bzl", "pin_dependencies")
+ load("@rules_jvm_external//private/rules:jvm_import.bzl", "jvm_import")
+ load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+diff --git a/private/rules/has_maven_deps.bzl b/private/rules/has_maven_deps.bzl
+index 937f486..8dcfe37 100644
+--- a/private/rules/has_maven_deps.bzl
++++ b/private/rules/has_maven_deps.bzl
+@@ -1,4 +1,4 @@
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ 
+ MavenInfo = provider(
+     fields = {
+diff --git a/private/rules/java_export.bzl b/private/rules/java_export.bzl
+index d0ac499..4fcd6f2 100644
+--- a/private/rules/java_export.bzl
++++ b/private/rules/java_export.bzl
+@@ -1,4 +1,4 @@
+-load("@compatibility_proxy//:proxy.bzl", "java_library")
++load("@rules_java//java:java_library.bzl", "java_library")
+ load("//:specs.bzl", "parse", _json = "json")
+ load(":javadoc.bzl", "javadoc")
+ load(":maven_bom_fragment.bzl", "maven_bom_fragment")
+diff --git a/private/rules/javadoc.bzl b/private/rules/javadoc.bzl
+index cd0a012..7041264 100644
+--- a/private/rules/javadoc.bzl
++++ b/private/rules/javadoc.bzl
+@@ -1,4 +1,4 @@
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ load(":maven_project_jar.bzl", "DEFAULT_EXCLUDED_WORKSPACES")
+ 
+ _JavadocInfo = provider(
+diff --git a/private/rules/jvm_import.bzl b/private/rules/jvm_import.bzl
+index 3b1598e..0675a91 100644
+--- a/private/rules/jvm_import.bzl
++++ b/private/rules/jvm_import.bzl
+@@ -7,7 +7,8 @@
+ # [0]: https://github.com/square/bazel_maven_repository/pull/48
+ # [1]: https://github.com/bazelbuild/bazel/issues/4549
+ 
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo", "java_common")
++load("@rules_java//java/common:java_common.bzl", "java_common")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ load("@rules_license//rules:providers.bzl", "PackageInfo")
+ load("//private/lib:coordinates.bzl", "to_external_form", "to_purl", "unpack_coordinates")
+ load("//private/lib:urls.bzl", "scheme_and_host")
+diff --git a/private/rules/maven_bom_fragment.bzl b/private/rules/maven_bom_fragment.bzl
+index af81ab6..3e83820 100644
+--- a/private/rules/maven_bom_fragment.bzl
++++ b/private/rules/maven_bom_fragment.bzl
+@@ -1,4 +1,4 @@
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ load(":has_maven_deps.bzl", "MavenInfo", "has_maven_deps")
+ load(":maven_utils.bzl", "process_label_keyed_exclusions")
+ 
+diff --git a/private/rules/maven_project_jar.bzl b/private/rules/maven_project_jar.bzl
+index 0750123..d648b3f 100644
+--- a/private/rules/maven_project_jar.bzl
++++ b/private/rules/maven_project_jar.bzl
+@@ -1,5 +1,6 @@
+ load("@bazel_skylib//lib:new_sets.bzl", "sets")
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo", "java_common")
++load("@rules_java//java/common:java_common.bzl", "java_common")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ load("@rules_license//rules:providers.bzl", "PackageInfo")
+ load("//private/lib:bzlmod.bzl", "get_module_name_of_owner_of_repo")
+ load("//private/lib:coordinates.bzl", "to_external_form", "to_purl", "unpack_coordinates")
+diff --git a/private/rules/pom_file.bzl b/private/rules/pom_file.bzl
+index 1bd19f2..90f92d5 100644
+--- a/private/rules/pom_file.bzl
++++ b/private/rules/pom_file.bzl
+@@ -1,4 +1,4 @@
+-load("@compatibility_proxy//:proxy.bzl", "JavaInfo")
++load("@rules_java//java/common:java_info.bzl", "JavaInfo")
+ load(":has_maven_deps.bzl", "MavenInfo", "calculate_artifact_jars", "has_maven_deps")
+ load(
+     ":maven_utils.bzl",
