@@ -83,6 +83,8 @@ def _android_mobile_test_impl(name, visibility, srcs, copts, conlyopts, cxxopts,
             Label("@android_test_deps//:junit_junit"),
             Label("@android_test_deps//:androidx_test_rules"),
             Label("@android_test_deps//:androidx_test_ext_junit"),
+            # GoogleTestLauncher uses InstrumentationRegistry directly, so it must be a direct dep (strict Java deps)
+            Label("@android_test_deps//:androidx_test_monitor"),
         ] + SANITIZER_SUPPORT_LIBS,
         testonly = True,
         assets = [
