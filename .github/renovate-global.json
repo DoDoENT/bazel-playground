@@ -9,6 +9,12 @@
   "platform": "github",
   "requireConfig": "optional",
   "allowedUnsafeExecutions": ["bazelModDeps"],
+  "allowedCommands": [
+    "^env -u CARGO_BAZEL_REPIN -u REPIN bazel mod deps --lockfile_mode=update$"
+  ],
+  "customEnvVariables": {
+    "CARGO_BAZEL_REPIN": "true"
+  },
   "repositories": [
       "DoDoENT/bazel-playground"
   ]
