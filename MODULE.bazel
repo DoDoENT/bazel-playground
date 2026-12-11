@@ -245,7 +245,7 @@ maven.install(
 # Android rules end
 
 # Emscripten rules begin
-bazel_dep(name = "emsdk", version = "7.0.1")
+bazel_dep(name = "emsdk", version = "7.0.5")
 
 # TODO: remove this patch once emsdk with the fix for missing emscripten/dist linker inputs
 # (breaks remote execution since 7.0.1) and sandbox-escaping toolchain wrappers is released (expected in 7.0.2)
