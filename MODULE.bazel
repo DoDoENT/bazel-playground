@@ -5,7 +5,7 @@ module(name = "playground")
 # Note: This needs to be before rules_cc in order to correctly configure the C++ toolchain.
 # See here why: https://www.smileykeith.com/2025/09/21/understanding-apple-debug-info/
 bazel_dep(name = "apple_support", version = "2.13.0")
-bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "rules_cc", version = "0.2.30")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "bazelrc-preset.bzl", version = "1.10.0")
@@ -22,8 +22,8 @@ use_repo(host_platform, "host_platform")
 
 # Apple rules begin
 
-bazel_dep(name = "rules_apple", version = "5.4.0")
-bazel_dep(name = "rules_swift", version = "4.3.0")
+bazel_dep(name = "rules_apple", version = "5.5.0")
+bazel_dep(name = "rules_swift", version = "4.4.0")
 bazel_dep(name = "rules_xcodeproj", version = "4.1.0")
 
 # Apple rules end
@@ -132,7 +132,7 @@ use_repo(pip, "coverage_pip_deps")
 # Python rules end
 
 # Android rules begin
-bazel_dep(name = "hermetic_android_toolchains", version = "0.5.0", dev_dependency = True)
+bazel_dep(name = "hermetic_android_toolchains", version = "0.6.0", dev_dependency = True)
 bazel_dep(name = "rules_android", version = "0.8.2", dev_dependency = True)
 bazel_dep(name = "rules_android_ndk", version = "0.1.5", dev_dependency = True)
 

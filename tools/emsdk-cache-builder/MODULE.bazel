@@ -1,6 +1,6 @@
 module(name = "emsdk-cache-builder")
 
-bazel_dep(name = "rules_cc", version = "0.2.29")
+bazel_dep(name = "rules_cc", version = "0.2.30")
 bazel_dep(name = "emsdk", version = "7.0.1")
 
 emscripten_cache = use_extension(
