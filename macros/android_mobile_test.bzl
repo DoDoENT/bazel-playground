@@ -1,9 +1,10 @@
 load("//macros:mobile_library.bzl", "mobile_library")
 load("//test-support/android-test/android_instrumentation_test:android_instrumentation_test.bzl", "android_instrumentation_test")
 load("//test-support/android-test/android_instrumentation_test:android_emulator_instrumentation_test.bzl", "android_emulator_instrumentation_test")
+load("//test-support/android-test/android_instrumentation_test:android_redroid_instrumentation_test.bzl", "android_redroid_instrumentation_test")
 load(":android_build_config.bzl", "android_build_config")
 load(":android_utils.bzl", "SANITIZER_SUPPORT_LIBS")
-load(":constants.bzl", "TAG_ANDROID", "TAG_ANDROID_EMULATOR")
+load(":constants.bzl", "TAG_ANDROID", "TAG_ANDROID_EMULATOR", "TAG_ANDROID_REDROID")
 load(":test_utils.bzl", "prepare_assets")
 load("@rules_android//android:rules.bzl", "android_binary")
 
@@ -122,6 +123,16 @@ def _android_mobile_test_impl(name, visibility, srcs, copts, conlyopts, cxxopts,
         tags = tags + [TAG_ANDROID_EMULATOR, "cpu:2"],  # emulators require 2 CPU cores to run, so we reserve them to prevent overcommit
         test_app = native.package_relative_label(":" + name + "-test-app"),
         shard_count = shard_count,
+    )
+
+    android_redroid_instrumentation_test(
+        name = name + "-redroid",
+        tags = tags + [TAG_ANDROID_REDROID, "no-sandbox", "cpu:2"],
+        test_app = native.package_relative_label(":" + name + "-test-app"),
+        shard_count = shard_count,
+        target_compatible_with = target_compatible_with + [
+            Label("@platforms//os:linux"),
+        ],
     )
 
 

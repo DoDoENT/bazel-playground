@@ -135,6 +135,32 @@ use_repo(pip, "coverage_pip_deps")
 bazel_dep(name = "hermetic_android_toolchains", version = "0.6.0", dev_dependency = True)
 bazel_dep(name = "rules_android", version = "0.8.3", dev_dependency = True)
 bazel_dep(name = "rules_android_ndk", version = "0.1.5", dev_dependency = True)
+bazel_dep(name = "rules_img", version = "0.3.28", dev_dependency = True)
+
+# Redroid runs Android userspace in a local container and therefore does not
+# need KVM. The digest pins the multi-arch Android 8.1 image (API 27), the
+# closest available Redroid image to the API 24 system image used by the
+# emulator-based tests.
+REDROID_IMAGE_TAG = "8.1.0-latest"
+REDROID_IMAGE_INDEX_DIGEST = "sha256:ad6fd8ec7d9cdbc6856e0f3bd51ed06ebdde3d76ecbc71e886ed4314c3e9bfda"
+
+pull = use_repo_rule("@rules_img//img:pull.bzl", "pull")
+pull(
+    name = "redroid_linux_amd64",
+    digest = "sha256:3233808b5df1c7ab0a914d702d7723ab14a96add417698bb7f72fd01e9649d5d",
+    layer_handling = "eager",
+    registry = "index.docker.io",
+    repository = "redroid/redroid",
+    tag = REDROID_IMAGE_TAG,
+)
+pull(
+    name = "redroid_linux_arm64",
+    digest = "sha256:8b95febfd6ef411bb73cad0b6f30ae3ec10f2216c8f8a58052417ef6792fc8b5",
+    layer_handling = "eager",
+    registry = "index.docker.io",
+    repository = "redroid/redroid",
+    tag = REDROID_IMAGE_TAG,
+)
 
 # Needed to resolve conflict between gazelle and rules_android
 bazel_dep(name = "rules_go", version = "0.66.0", dev_dependency = True)

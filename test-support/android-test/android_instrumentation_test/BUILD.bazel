@@ -1,4 +1,5 @@
 exports_files([
     "android_instrumentation_test.template.sh",
     "android_emulator_instrumentation_test.template.sh",
+    "android_redroid_instrumentation_test.template.sh",
 ])

@@ -29,6 +29,9 @@ jobs:
           - label: android
             command: bazel build //:android  # Note: KVM/HVF not available on GHA runners, so emulator can't boot
             extra_flags: --config=android
+          - label: android-redroid
+            command: bazel test //:android-redroid
+            extra_flags: --config=android
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -51,6 +54,24 @@ jobs:
           else
             echo "release_flag=" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Prepare Redroid host prerequisites
+        if: matrix.target.label == 'android-redroid'
+        run: |
+          set -euo pipefail
+          if ! grep -qw binder /proc/filesystems && [[ ! -e /dev/binder ]]; then
+            sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" || {
+              sudo apt-get update
+              sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+              sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+            }
+          fi
+          sudo modprobe ashmem_linux || true
+          if ! grep -qw binder /proc/filesystems && [[ ! -e /dev/binder ]]; then
+            echo "::error::Redroid requires Android binder support in the runner kernel"
+            exit 1
+          fi
+          docker info >/dev/null
 
       - name: ${{ matrix.target.label }}
         run: >
@@ -107,6 +128,24 @@ jobs:
           else
             echo "release_flag=" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Prepare Redroid host prerequisites
+        if: matrix.target.label == 'android-redroid'
+        run: |
+          set -euo pipefail
+          if ! grep -qw binder /proc/filesystems && [[ ! -e /dev/binder ]]; then
+            sudo modprobe binder_linux devices="binder,hwbinder,vndbinder" || {
+              sudo apt-get update
+              sudo apt-get install -y "linux-modules-extra-$(uname -r)"
+              sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
+            }
+          fi
+          sudo modprobe ashmem_linux || true
+          if ! grep -qw binder /proc/filesystems && [[ ! -e /dev/binder ]]; then
+            echo "::error::Redroid requires Android binder support in the runner kernel"
+            exit 1
+          fi
+          docker info >/dev/null
 
       - name: ${{ matrix.target.label }}
         run: >
