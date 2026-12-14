@@ -40,34 +40,39 @@ bazel test //:android --test_arg=--device_id=<device_id> --config=android
 bazel test //:android-emulator --config=android
 ```
 
-## Run all tests on Redroid (Linux, no KVM required)
+## Redroid instrumentation tests (experimental, not enabled in CI)
 
-Redroid runs Android userspace in a local privileged container on the host
-kernel, so it works on machines without KVM (including GitHub Actions x86_64
-runners). The container image is pinned and downloaded by Bazel; the test starts
-an ephemeral local instance with a temporary data directory and a random ADB
-port.
+An `android_redroid_instrumentation_test` rule, an `android-redroid` test suite,
+and Bazel-pinned Redroid 8.1 images are available:
 
 ```
 bazel test //:android-redroid --config=android
 ```
 
-Prerequisites:
+The image is pulled by Bazel with `rules_img`; the test needs neither Docker nor
+Podman. It extracts the image with its original ownership, creates a private
+overlayfs root, mounts a private `binderfs`, starts Android in private
+PID/mount/network namespaces, and forwards ADB through a loopback port.
 
-- Linux with Android binder kernel support, e.g.
-  `sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"`.
-  `ashmem` is optional because the test passes `androidboot.use_memfd=1`.
-- A local Docker-compatible Unix socket (such as `/var/run/docker.sock`) or
-  `docker`, `podman`, or `nerdctl` on `PATH`. Override detection with
-  `REDROID_CONTAINER_RUNTIME` or `--test_arg=--container_runtime=<runtime>`.
+**Current status:** the unprivileged launcher reaches Android `init` and starts
+services, but stock Redroid does not finish booting inside an unprivileged user
+namespace. Android 8.1 `zygote` aborts because it depends on cgroup-v1 mounts,
+global sysctls, process priorities, and process-group semantics that an
+unprivileged user namespace cannot provide. Android 12 and 16 fail earlier on
+`SO_RCVBUFFORCE`/uevent and mount-namespace setup respectively. Binder support
+itself is not the blocker.
 
-For remote execution, the action needs access to a Docker-compatible socket.
-Self-hosted BuildBuddy workers can expose the host socket with
-`--executor.docker_sibling_containers` (together with the normal Docker socket
-configuration); BuildBarn can do the equivalent through its Docker runner. The
-worker host kernel must provide binder. BuildBuddy Cloud shared executors and
-the default Firecracker guest kernels cannot run Redroid because their guest
-kernels do not include `CONFIG_ANDROID_BINDER_IPC`.
+A working backend therefore currently needs either:
+
+- host root/privileged execution on a binder-capable kernel, or
+- a patched Redroid image that removes the global AOSP assumptions.
+
+KVM is not required. BuildBuddy Cloud shared executors and the default
+Firecracker guest kernels cannot run Redroid because their guest kernels do not
+include `CONFIG_ANDROID_BINDER_IPC`. A self-hosted BuildBuddy/BuildBarn worker
+would need a binder-capable host and either privileged actions or a patched
+image. Because of the current limitation, the target is intentionally not part
+of the GitHub Actions matrix yet.
 
 ## Run all WebAssembly tests on Google Chrome
 

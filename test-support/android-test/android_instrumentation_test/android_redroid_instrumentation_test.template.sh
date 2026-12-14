@@ -9,16 +9,15 @@ fi
 
 adb="%(adb)s"
 aapt2="%(aapt2)s"
-container_image="%(container_image)s"
-container_tags="%(container_tags)s"
-container_tool="%(container_tool)s"
+redroid_image="%(redroid_image)s"
+redroid_tags="%(redroid_tags)s"
+redroid_runner="%(redroid_runner)s"
 test_host_apk="%(test_host_apk)s"
 instrumentation_apk="%(instrumentation_apk)s"
 instrumentation_runner="%(instrumentation_runner)s"
 coverage=false
 redroid_port=""
 redroid_port_explicit=false
-container_runtime=""
 
 while [[ $# -gt 0 ]]; do
   arg="$1"
@@ -32,9 +31,6 @@ while [[ $# -gt 0 ]]; do
     --redroid_port=*)
       redroid_port="${arg##*=}"
       redroid_port_explicit=true
-      ;;
-    --container_runtime=*)
-      container_runtime="${arg##*=}"
       ;;
     --coverage)
       coverage=true
@@ -63,32 +59,29 @@ resolve_runfile() {
 
 adb="$(resolve_runfile "$adb")"
 aapt2="$(resolve_runfile "$aapt2")"
-container_image="$(resolve_runfile "$container_image")"
-container_tags="$(resolve_runfile "$container_tags")"
-container_tool="$(resolve_runfile "$container_tool")"
+redroid_image="$(resolve_runfile "$redroid_image")"
+redroid_tags="$(resolve_runfile "$redroid_tags")"
+redroid_runner="$(resolve_runfile "$redroid_runner")"
 instrumentation_apk="$(resolve_runfile "$instrumentation_apk")"
 if [[ -n "$test_host_apk" ]]; then
   test_host_apk="$(resolve_runfile "$test_host_apk")"
 fi
-image_tag="$(head -n 1 "$container_tags" | tr -d '\r')"
+image_tag="$(head -n 1 "$redroid_tags" | tr -d '\r')"
 if [[ -z "$image_tag" ]]; then
-  echo "No Redroid image tag found in $container_tags." >&2
+  echo "No Redroid image tag found in $redroid_tags." >&2
   exit 1
 fi
 
 test_tmpdir="${TEST_TMPDIR:-$(mktemp -d)}"
-data_dir="${test_tmpdir}/redroid-data"
-container_state="${test_tmpdir}/redroid-container.json"
+state_dir="${test_tmpdir}/redroid"
+redroid_state="${state_dir}/state.json"
+redroid_log="${TEST_UNDECLARED_OUTPUTS_DIR:-$test_tmpdir}/redroid.log"
 port_lock_root="${REDROID_PORT_LOCK_ROOT:-/tmp/bazel-redroid-ports}"
 adb_server_port="${ANDROID_ADB_SERVER_PORT:-}"
 adb_cmd=()
 allocated_port_locks=()
 instrumentation_app_id=""
 test_host_app_id=""
-
-if [[ -n "$container_runtime" ]]; then
-  export REDROID_CONTAINER_RUNTIME="$container_runtime"
-fi
 
 is_integer() {
   [[ "$1" =~ ^[0-9]+$ ]]
@@ -202,29 +195,31 @@ choose_redroid_port() {
 print_redroid_prerequisites() {
   cat >&2 <<'EOF'
 
-Redroid requires a Linux host with Android binder support on the kernel used by
-the container runtime. The container image itself is provided by Bazel; only the
-host runtime and kernel are external requirements.
+Redroid requires an Android binder driver on the host kernel. The runner mounts
+its own binderfs instance; if binderfs is unavailable it falls back to
+/dev/binder, /dev/hwbinder, and /dev/vndbinder.
 
-Typical local prerequisite setup:
+Typical binder setup:
   sudo modprobe binder_linux devices="binder,hwbinder,vndbinder"
   # Optional on kernels older than 5.18; this rule passes use_memfd=1 instead.
   sudo modprobe ashmem_linux
 
-The test needs one of:
-  * a local Docker-compatible Unix socket (for example /var/run/docker.sock), or
-  * docker, podman, or nerdctl on PATH.
+Current experimental limitation: stock Redroid images do not finish booting in
+an unprivileged user namespace. Android init/zygote depend on cgroup-v1 mounts,
+global sysctls, process priorities, and process-group semantics that an
+unprivileged user namespace cannot provide. The launcher can start init, but a
+complete boot currently requires host root/privileged execution (or a patched
+Redroid image).
 
-For self-hosted BuildBuddy workers using Docker sibling containers, the host
-Docker daemon must expose its socket to the action. BuildBuddy Cloud shared
-executors and the default Firecracker guest kernels cannot run Redroid because
-their kernels do not provide binder.
+No Docker, Podman, or other container runtime is used. BuildBuddy Cloud and the
+default Firecracker guest kernels cannot run Redroid because their kernels do
+not provide binder.
 EOF
 }
 
-print_container_log() {
-  if [[ -f "$container_state" ]]; then
-    "$container_tool" logs --state "$container_state" --tail 300 >&2 || true
+print_redroid_log() {
+  if [[ -f "$redroid_state" ]]; then
+    "$redroid_runner" logs --state "$redroid_state" --tail 300 >&2 || true
   fi
 }
 
@@ -244,6 +239,9 @@ cleanup_package() {
 cleanup() {
   set +e
   if ((${#adb_cmd[@]} == 0)); then
+    if [[ -f "$redroid_state" ]]; then
+      "$redroid_runner" stop --state "$redroid_state" >/dev/null 2>&1 || true
+    fi
     release_port_locks
     return
   fi
@@ -253,8 +251,8 @@ cleanup() {
   if [[ -n "${test_host_app_id:-}" ]]; then
     cleanup_package "$test_host_app_id"
   fi
-  if [[ -f "$container_state" ]]; then
-    "$container_tool" stop --state "$container_state" >/dev/null 2>&1 || true
+  if [[ -f "$redroid_state" ]]; then
+    "$redroid_runner" stop --state "$redroid_state" >/dev/null 2>&1 || true
   fi
   if [[ -n "$adb_server_port" ]]; then
     "$adb" -P "$adb_server_port" kill-server >/dev/null 2>&1 || true
@@ -272,22 +270,19 @@ fi
 adb_cmd=("$adb" -P "$adb_server_port")
 choose_redroid_port "$redroid_port"
 
-echo "Starting local Redroid container ${image_tag} on 127.0.0.1:${redroid_port}..." >&2
-mkdir -p "$data_dir"
-container_name="bazel-redroid-${TEST_TARGET_NAME:-redroid}-$$-${RANDOM}"
-container_name="${container_name//[^a-zA-Z0-9_.-]/-}"
+echo "Starting local Redroid ${image_tag} on 127.0.0.1:${redroid_port}..." >&2
 export ADB_LOCAL_TRANSPORT_MAX_PORT=0
 "${adb_cmd[@]}" start-server
 
-if ! "$container_tool" start \
-  --state "$container_state" \
-  --name "$container_name" \
-  --image-tar "$container_image" \
+if ! "$redroid_runner" start \
+  --state "$redroid_state" \
+  --log "$redroid_log" \
+  --state-dir "$state_dir" \
+  --image-tar "$redroid_image" \
   --image-tag "$image_tag" \
-  --data-dir "$data_dir" \
   --host-port "$redroid_port"; then
-  echo "Failed to start the local Redroid container." >&2
-  print_container_log
+  echo "Failed to start the local Redroid instance." >&2
+  print_redroid_log
   print_redroid_prerequisites
   exit 1
 fi
@@ -297,9 +292,9 @@ adb_cmd+=(-s "$device_id")
 
 device_connected=false
 for attempt in $(seq 1 180); do
-  if ! "$container_tool" status --state "$container_state" >/dev/null; then
-    echo "Redroid container exited before adb connected." >&2
-    print_container_log
+  if ! "$redroid_runner" status --state "$redroid_state" >/dev/null; then
+    echo "Redroid instance exited before adb connected." >&2
+    print_redroid_log
     print_redroid_prerequisites
     exit 1
   fi
@@ -315,7 +310,7 @@ for attempt in $(seq 1 180); do
 done
 if [[ "$device_connected" != true ]]; then
   echo "Redroid did not connect to adb." >&2
-  print_container_log
+  print_redroid_log
   print_redroid_prerequisites
   exit 1
 fi
@@ -328,9 +323,9 @@ for attempt in $(seq 1 180); do
   fi
   if ((attempt % 10 == 0)); then
     echo "Waiting for Redroid to finish booting (${attempt}/180)..." >&2
-    if ! "$container_tool" status --state "$container_state" >/dev/null; then
-      echo "Redroid container exited while booting." >&2
-      print_container_log
+    if ! "$redroid_runner" status --state "$redroid_state" >/dev/null; then
+      echo "Redroid instance exited while booting." >&2
+      print_redroid_log
       print_redroid_prerequisites
       exit 1
     fi
@@ -339,7 +334,7 @@ for attempt in $(seq 1 180); do
 done
 if [[ "$boot_completed" != true ]]; then
   echo "Redroid did not finish booting." >&2
-  print_container_log
+  print_redroid_log
   print_redroid_prerequisites
   exit 1
 fi
@@ -354,7 +349,7 @@ for _ in $(seq 1 60); do
 done
 if [[ "$package_manager_ready" != true ]]; then
   echo "Redroid PackageManager did not become ready." >&2
-  print_container_log
+  print_redroid_log
   exit 1
 fi
 
@@ -405,7 +400,7 @@ set -e
 
 if [[ "$install_success" != true ]]; then
   echo "Installation failed after ${max_install_retries} attempts." >&2
-  print_container_log
+  print_redroid_log
   exit 1
 fi
 

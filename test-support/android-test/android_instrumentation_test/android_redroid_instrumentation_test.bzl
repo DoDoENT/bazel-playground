@@ -13,16 +13,16 @@ def _android_redroid_instrumentation_test_impl(ctx):
 
     adb = ctx.executable._adb
     aapt2 = ctx.files._aapt2[0]
-    container_image = ctx.file._container_image
-    container_tags = ctx.file._container_tags
-    container_tool = ctx.executable._container_tool
+    redroid_image = ctx.file._redroid_image
+    redroid_tags = ctx.file._redroid_tags
+    redroid_runner = ctx.executable._redroid_runner
 
     runfiles = [
         adb,
         aapt2,
-        container_image,
-        container_tags,
-        container_tool,
+        redroid_image,
+        redroid_tags,
+        redroid_runner,
         instrumentation_apk.signed_apk,
     ]
     if test_host_apk:
@@ -31,11 +31,11 @@ def _android_redroid_instrumentation_test_impl(ctx):
     substitutions = {
         "%(aapt2)s": aapt2.short_path,
         "%(adb)s": adb.short_path,
-        "%(container_image)s": container_image.short_path,
-        "%(container_tags)s": container_tags.short_path,
-        "%(container_tool)s": container_tool.short_path,
         "%(instrumentation_apk)s": instrumentation_apk.signed_apk.short_path,
         "%(instrumentation_runner)s": ctx.attr.instrumentation_runner,
+        "%(redroid_image)s": redroid_image.short_path,
+        "%(redroid_runner)s": redroid_runner.short_path,
+        "%(redroid_tags)s": redroid_tags.short_path,
         "%(test_host_apk)s": test_host_apk.signed_apk.short_path if test_host_apk else "",
     }
 
@@ -50,7 +50,7 @@ def _android_redroid_instrumentation_test_impl(ctx):
     all_runfiles = ctx.runfiles(
         files = runfiles,
         transitive_files = ctx.attr._aapt2[DefaultInfo].default_runfiles.files,
-    ).merge(ctx.attr._container_tool[DefaultInfo].default_runfiles)
+    ).merge(ctx.attr._redroid_runner[DefaultInfo].default_runfiles)
 
     return [
         DefaultInfo(
@@ -82,23 +82,23 @@ android_redroid_instrumentation_test = rule(
             default = "@androidsdk//:platform-tools/adb",
             executable = True,
         ),
-        "_container_image": attr.label(
+        "_redroid_image": attr.label(
             allow_single_file = True,
             cfg = config.exec("test"),
             default = "//tools/redroid:redroid_image",
-            doc = "Docker-loadable Redroid image tarball for the execution platform.",
+            doc = "Redroid image archive for the execution platform.",
         ),
-        "_container_tags": attr.label(
+        "_redroid_runner": attr.label(
+            cfg = config.exec("test"),
+            default = "//tools/redroid:redroid_runner",
+            executable = True,
+            doc = "Helper that bootstraps the Redroid rootfs and starts Android directly.",
+        ),
+        "_redroid_tags": attr.label(
             allow_single_file = True,
             cfg = config.exec("test"),
             default = "//tools/redroid:repo_tags.txt",
-            doc = "File containing the local image tag to load and run.",
-        ),
-        "_container_tool": attr.label(
-            cfg = config.exec("test"),
-            default = "//tools/redroid:redroid_container",
-            executable = True,
-            doc = "Helper that talks to the local Docker-compatible runtime.",
+            doc = "File containing the pinned image tag used as the rootfs cache key.",
         ),
         "_instrumentation_test_template": attr.label(
             allow_single_file = True,

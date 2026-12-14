@@ -7,8 +7,8 @@ load("@rules_python//python:defs.bzl", "py_binary")
 REDROID_IMAGE_TAG = "bazel-redroid:8.1.0-ad6fd8ec7d9c"
 
 py_binary(
-    name = "redroid_container",
-    srcs = ["redroid_container.py"],
+    name = "redroid_runner",
+    srcs = ["redroid_runner.py"],
     visibility = ["//visibility:public"],
 )
 
