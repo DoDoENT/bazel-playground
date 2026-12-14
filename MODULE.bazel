@@ -137,7 +137,7 @@ bazel_dep(name = "rules_android", version = "0.8.2", dev_dependency = True)
 bazel_dep(name = "rules_android_ndk", version = "0.1.5", dev_dependency = True)
 
 # Needed to resolve conflict between gazelle and rules_android
-bazel_dep(name = "rules_go", version = "0.65.0", dev_dependency = True)
+bazel_dep(name = "rules_go", version = "0.66.0", dev_dependency = True)
 
 go_sdk = use_extension("@rules_go//go:extensions.bzl", "go_sdk", dev_dependency = True)
 go_sdk.download(version = "1.27.3")
@@ -245,7 +245,7 @@ maven.install(
 # Android rules end
 
 # Emscripten rules begin
-bazel_dep(name = "emsdk", version = "7.0.1")
+bazel_dep(name = "emsdk", version = "7.0.5")
 
 # TODO: remove this patch once emsdk with the fix for missing emscripten/dist linker inputs
 # (breaks remote execution since 7.0.1) and sandbox-escaping toolchain wrappers is released (expected in 7.0.2)
