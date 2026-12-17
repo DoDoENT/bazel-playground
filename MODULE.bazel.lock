@@ -29,7 +29,8 @@
     "https://bcr.bazel.build/modules/apple_support/1.24.2/MODULE.bazel": "0e62471818affb9f0b26f128831d5c40b074d32e6dda5a0d3852847215a41ca4",
     "https://bcr.bazel.build/modules/apple_support/2.12.0/MODULE.bazel": "dd64cc02d13adb1db4cd399c033e5d7bbd6854fac0a4752c76c20144f5255814",
     "https://bcr.bazel.build/modules/apple_support/2.13.0/MODULE.bazel": "1a4b0d46ffbb88a2a2edd4757cfe67e7cd89a17a795ffce9ed5ebe92c984cc01",
-    "https://bcr.bazel.build/modules/apple_support/2.13.0/source.json": "7545db720888e1395149101a9647ef8f9a8218c09637c2c17d904ef2fbfba478",
+    "https://bcr.bazel.build/modules/apple_support/2.14.0/MODULE.bazel": "dff4ac9be11bc057274ae78b47e9437c383b98be84f1f62689615c5e4998f4cb",
+    "https://bcr.bazel.build/modules/apple_support/2.14.0/source.json": "acd5ca03942fe56acf6e864515079af7f79ec99618b51af7d39e21fdc22579fa",
     "https://bcr.bazel.build/modules/apple_support/2.2.0/MODULE.bazel": "5e32bc42e413a4544df7afee7fa4c7aff73e670a44e56e8e45ce1954332034ad",
     "https://bcr.bazel.build/modules/apple_support/2.3.0/MODULE.bazel": "d48f824ae8eeea5f837eb3038cef3615075d996d3e82eb9187192c2820605a81",
     "https://bcr.bazel.build/modules/apple_support/2.5.2/MODULE.bazel": "bb1b7081e390a8d3885f642cb0073dfcf8e7a36525e079fa8f5835af7079c0fe",
@@ -276,8 +277,8 @@
     "https://bcr.bazel.build/modules/rsync/3.4.2/source.json": "ffd0ad299dd1119ee7713005a0932610f4ad089049047eafffa4c383c4b34a12",
     "https://bcr.bazel.build/modules/rules_android/0.7.1/MODULE.bazel": "a806fc382a774252f228a40e3b11b9fcc6276f8778c7fb33e9f72937c6258363",
     "https://bcr.bazel.build/modules/rules_android/0.8.1/MODULE.bazel": "1870a20db4ac1a8d93aed2edab2615cc13dbbc0c0f2131339ab251c1a58809bf",
-    "https://bcr.bazel.build/modules/rules_android/0.8.2/MODULE.bazel": "56806209c0995aebc213fcf9e312bbf43188f1540b92b362d2e9d923ec0405c7",
-    "https://bcr.bazel.build/modules/rules_android/0.8.2/source.json": "afa0dc505b35603b052db2215b5ad23ec89f6c85cc0cea14b8930645f9717aee",
+    "https://bcr.bazel.build/modules/rules_android/0.8.3/MODULE.bazel": "89c2897b8f35ae8e36396dcbb746d18e680115d26816b52de672d20ae21b75d8",
+    "https://bcr.bazel.build/modules/rules_android/0.8.3/source.json": "bc6ffafa0316335b466031cb25a298de06ea372e4bd68ce17d5fd14973cfb606",
     "https://bcr.bazel.build/modules/rules_android_ndk/0.1.5/MODULE.bazel": "ab43d418846060de6396e3f1b515a692e945bcd92a9d4541fddcddc8589004ce",
     "https://bcr.bazel.build/modules/rules_android_ndk/0.1.5/source.json": "2950fc77b8e1f1e3874c4e073776f2258ce46926b43c236620c93517fd2e5865",
     "https://bcr.bazel.build/modules/rules_apple/3.16.0/MODULE.bazel": "0d1caf0b8375942ce98ea944be754a18874041e4e0459401d925577624d3a54a",
@@ -319,7 +320,8 @@
     "https://bcr.bazel.build/modules/rules_cc/0.2.28/MODULE.bazel": "4b8e2e7400997a38717b943cb5aadc0137c2986cc079502a269d2e600ff0e557",
     "https://bcr.bazel.build/modules/rules_cc/0.2.29/MODULE.bazel": "181fc347b772916b7e93a5e9bdf1a5e6d76040d24d3a56a117009771b63dd589",
     "https://bcr.bazel.build/modules/rules_cc/0.2.30/MODULE.bazel": "ae4068052d387c7893530b371315a0a07eb21adb222d3b19e5369e04ad98027e",
-    "https://bcr.bazel.build/modules/rules_cc/0.2.30/source.json": "ab2e1eab5dc38cec9fdd2418094540280fbab0c12b8b74ebd65fc3a8d5c1a9bb",
+    "https://bcr.bazel.build/modules/rules_cc/0.2.31/MODULE.bazel": "1854c71cb1d93e543694b4f0feb734a3681cb5f7f2017b5eff14815b93fd59c1",
+    "https://bcr.bazel.build/modules/rules_cc/0.2.31/source.json": "366c10422a849234fc0ed4e45f1a9797a63c94108664a7e0a3a78a4919007a17",
     "https://bcr.bazel.build/modules/rules_cc/0.2.4/MODULE.bazel": "1ff1223dfd24f3ecf8f028446d4a27608aa43c3f41e346d22838a4223980b8cc",
     "https://bcr.bazel.build/modules/rules_cc/0.2.8/MODULE.bazel": "f1df20f0bf22c28192a794f29b501ee2018fa37a3862a1a2132ae2940a23a642",
     "https://bcr.bazel.build/modules/rules_cc/0.2.9/MODULE.bazel": "34263f1dca62ea664265438cef714d7db124c03e1ed55ebb4f1dc860164308d1",
@@ -428,7 +430,8 @@
     "https://bcr.bazel.build/modules/rules_swift/3.1.2/MODULE.bazel": "72c8f5cf9d26427cee6c76c8e3853eb46ce6b0412a081b2b6db6e8ad56267400",
     "https://bcr.bazel.build/modules/rules_swift/3.5.0/MODULE.bazel": "e71b6024213df1cb5ed2f327b273f6f4a406611db1e2444f09a37a837eee941d",
     "https://bcr.bazel.build/modules/rules_swift/4.4.0/MODULE.bazel": "2e818e6d9fc9444ab3fe1c15cd112a314927475d619511fc4dc03d05aa264e66",
-    "https://bcr.bazel.build/modules/rules_swift/4.4.0/source.json": "f39c3b2cc0be634a995c5a1572c7129a2bd53ffdbac2ea281b98706834302ded",
+    "https://bcr.bazel.build/modules/rules_swift/4.5.0/MODULE.bazel": "007e733163f5426f17ca3acc6b3c0b0bb9ea9b6e2f4ff7fba605fe634e67992f",
+    "https://bcr.bazel.build/modules/rules_swift/4.5.0/source.json": "32d780fdd32c8d006a2f56c640e6f760971d41307e822ad60dd2219b18d64a13",
     "https://bcr.bazel.build/modules/rules_xcodeproj/4.1.0/MODULE.bazel": "f468dc2118027278a20270aaff22564551f534698f3bf5eb4591d19fc3de907b",
     "https://bcr.bazel.build/modules/rules_xcodeproj/4.1.0/source.json": "0a5c6109184298559eba57ff7ef75f3478120a0305f2ac15684e9e8754fc8490",
     "https://bcr.bazel.build/modules/sdl2/2.32.0.bcr.beta.5/MODULE.bazel": "967e20f8ea3b9481d773dd16964a04f01e6761c03bb8286565346092488f97d7",
@@ -514,7 +517,7 @@
     },
     "@@emsdk+//:emscripten_deps.bzl%emscripten_deps": {
       "general": {
-        "bzlTransitiveDigest": "yOChHzgZ2ngGJdk8JFMA8nKx/FqSxU4sfe19Iyk+/q4=",
+        "bzlTransitiveDigest": "2Fxo0/ni3FOHgjf56qiDPIbww1fCyRkLVP25INdKvh4=",
         "usagesDigest": "q0P32F+NUWrUGArVob8QuI0HU2J0TR+9ekwVFy13ZqQ=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
@@ -1010,7 +1013,7 @@
     },
     "@@rules_rust+//crate_universe:extension.bzl%crate": {
       "general": {
-        "bzlTransitiveDigest": "sr1rkqF1W8eIwyzZv6dkpcC7hFZGaxTPxDG8sJ6H3TI=",
+        "bzlTransitiveDigest": "c1DCMtLig7oGYoGYm/E++dKDGL1aXQwVlN4Dk2TTCBs=",
         "usagesDigest": "Bg85R0v3kWLRjXh7ZkgC8SqEcrd2urkzrW5EcRyB5oE=",
         "recordedInputs": [
           "ENV:CARGO_BAZEL_DEBUG \\0",
@@ -4161,7 +4164,7 @@
     },
     "@@rules_rust+//crate_universe/private:internal_extensions.bzl%cu_nr": {
       "general": {
-        "bzlTransitiveDigest": "iQsHUxCcr8PMjrV7yv0ETsfCeG8/bNjd6ydyGycGWXs=",
+        "bzlTransitiveDigest": "ba1DGIFGidLJuzvN8V3tjzpq4A/IJMjJi2R5ZPZ1YDY=",
         "usagesDigest": "ZmL90WEq2B6/NJ8rtHAqdnDPn+/9xG/GWR5K4UU4tyo=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
