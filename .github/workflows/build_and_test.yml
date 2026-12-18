@@ -28,7 +28,7 @@ jobs:
             extra_flags: --config=wasm
           - label: android
             command: bazel test //:android-redroid
-            extra_flags: --config=android --local_test_jobs=1
+            extra_flags: --config=android
     steps:
       - name: Checkout
         uses: actions/checkout@v7
