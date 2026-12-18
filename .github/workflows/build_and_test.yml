@@ -14,7 +14,7 @@ concurrency:
 jobs:
   linux:
     name: Linux ${{ matrix.target.label }} (${{ matrix.build_mode }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.target.label == 'android' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -27,8 +27,8 @@ jobs:
             command: bazel test //:wasm-all
             extra_flags: --config=wasm
           - label: android
-            command: bazel build //:android  # Note: KVM/HVF not available on GHA runners, so emulator can't boot
-            extra_flags: --config=android
+            command: bazel test //:android-redroid
+            extra_flags: --config=android --local_test_jobs=1 --nocache_test_results
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -42,6 +42,22 @@ jobs:
           repository-cache: true
           bazelrc: |
             common --remote_header=x-buildbuddy-api-key=${{ secrets.BUILDBUDDY_API_KEY }} --config=ci
+
+      - name: Prepare local ReDroid host
+        if: matrix.target.label == 'android'
+        run: |
+          uname -smr
+          packages=(uidmap iproute2)
+          if ! grep -qw binder /proc/filesystems && ! modinfo binder_linux >/dev/null 2>&1; then
+            packages+=("linux-modules-extra-$(uname -r)")
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+          if ! grep -qw binder /proc/filesystems; then
+            sudo modprobe binder_linux
+          fi
+          grep -w binder /proc/filesystems
+          ls -l /dev/fuse /dev/dma_heap/system
 
       - name: Set release flag
         id: flags
@@ -57,6 +73,14 @@ jobs:
           ${{ matrix.target.command }}
           ${{ matrix.target.extra_flags }}
           ${{ steps.flags.outputs.release_flag }}
+
+      - name: Save ReDroid diagnostics
+        if: failure() && matrix.target.label == 'android'
+        uses: actions/upload-artifact@v7
+        with:
+          name: redroid-${{ matrix.build_mode }}
+          path: bazel-testlogs/**/*-android-redroid/**
+          if-no-files-found: ignore
 
       - name: Build binaries
         if: matrix.target.label == 'host'
@@ -132,8 +156,8 @@ jobs:
           LINUX_RESULT: ${{ needs.linux.result }}
           MACOS_RESULT: ${{ needs.macos.result }}
         run: |
-          if [ "$MACOS_RESULT" != "success" ] && [ "$LINUX_RESULT" != "success" ]; then
-            echo "One or more build and test jobs did not succeed: $LINUX_RESULT"
+          if [ "$MACOS_RESULT" != "success" ] || [ "$LINUX_RESULT" != "success" ]; then
+            echo "Build and test results: Linux=$LINUX_RESULT macOS=$MACOS_RESULT"
             exit 1
           fi
 

@@ -40,39 +40,31 @@ bazel test //:android --test_arg=--device_id=<device_id> --config=android
 bazel test //:android-emulator --config=android
 ```
 
-## Redroid instrumentation tests (experimental, not enabled in CI)
+## Run Android tests in ReDroid on Linux x86_64
 
-An `android_redroid_instrumentation_test` rule, an `android-redroid` test suite,
-and Bazel-pinned Redroid 8.1 images are available:
+The GitHub Actions Android jobs run this suite on Ubuntu 24.04 in default and
+release mode. BuildBuddy can compile the APKs, but its workers lack Binder, so
+Bazel runs the tests locally. Each shard boots a fresh Android 12 (API 31)
+guest from the pinned `rules_img` layer with private storage, Binder devices,
+loopback and ADB. No Docker, Podman or KVM is required.
 
+The host needs non-interactive `sudo` for namespace setup, user namespaces,
+binderfs, `/dev/fuse` and `/dev/dma_heap/system`. On Ubuntu 24.04:
+
+```bash
+sudo apt-get install uidmap iproute2
+sudo modprobe binder_linux
+bazel test //:android-redroid --config=android --local_test_jobs=1 --nocache_test_results
 ```
-bazel test //:android-redroid --config=android
-```
 
-The image is pulled by Bazel with `rules_img`; the test needs neither Docker nor
-Podman. It extracts the image with its original ownership, creates a private
-overlayfs root, mounts a private `binderfs`, starts Android in private
-PID/mount/network namespaces, and forwards ADB through a loopback port.
+If `binder_linux` is missing, check for `linux-modules-extra-$(uname -r)`.
+The launcher maps Android root to an unprivileged UID and runs the SDK tools
+as the Bazel user. All three suites use the same signed APK and instrumentation
+script. ReDroid installs the native `x86_64` libraries; the SDK emulator covers API 24.
 
-**Current status:** the unprivileged launcher reaches Android `init` and starts
-services, but stock Redroid does not finish booting inside an unprivileged user
-namespace. Android 8.1 `zygote` aborts because it depends on cgroup-v1 mounts,
-global sysctls, process priorities, and process-group semantics that an
-unprivileged user namespace cannot provide. Android 12 and 16 fail earlier on
-`SO_RCVBUFFORCE`/uevent and mount-namespace setup respectively. Binder support
-itself is not the blocker.
-
-A working backend therefore currently needs either:
-
-- host root/privileged execution on a binder-capable kernel, or
-- a patched Redroid image that removes the global AOSP assumptions.
-
-KVM is not required. BuildBuddy Cloud shared executors and the default
-Firecracker guest kernels cannot run Redroid because their guest kernels do not
-include `CONFIG_ANDROID_BINDER_IPC`. A self-hosted BuildBuddy/BuildBarn worker
-would need a binder-capable host and either privileged actions or a patched
-image. Because of the current limitation, the target is intentionally not part
-of the GitHub Actions matrix yet.
+For boot failures, look for `redroid.log` and `redroid-init.log` in the failing
+shard's `test.outputs` under `bazel-testlogs/`. CI uploads the test logs as
+`redroid-default` or `redroid-release` on failure.
 
 ## Run all WebAssembly tests on Google Chrome
 
