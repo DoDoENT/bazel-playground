@@ -222,6 +222,7 @@ maven.install(
         "androidx.test:rules:1.7.0",
         "androidx.test.ext:junit:1.3.0",
     ],
+    lock_file = "//:android_test_deps_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
@@ -236,6 +237,7 @@ maven.install(
         "com.google.protobuf:protobuf-java:4.37.1",
         "com.google.protobuf:protobuf-java-util:4.37.1",
     ],
+    lock_file = "//:android_ide_common_30_1_3_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
@@ -249,6 +251,7 @@ maven.install(
         "com.google.protobuf:protobuf-java:4.37.1",
         "com.google.protobuf:protobuf-java-util:4.37.1",
     ],
+    lock_file = "//:rules_android_maven_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
