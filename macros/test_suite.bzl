@@ -8,6 +8,7 @@ load(
     "TAG_IOS",
     "TAG_ANDROID",
     "TAG_ANDROID_EMULATOR",
+    "TAG_ANDROID_REDROID",
     "TAG_HOST",
 )
 
@@ -25,6 +26,11 @@ def _define_test_suites_impl(name, visibility):
     native.test_suite(
         name = TAG_ANDROID_EMULATOR,
         tags = [TAG_ANDROID_EMULATOR],
+    )
+
+    native.test_suite(
+        name = TAG_ANDROID_REDROID,
+        tags = [TAG_ANDROID_REDROID],
     )
 
     native.test_suite(
@@ -85,6 +91,11 @@ def _define_subpackage_test_suites_impl(name, visibility, subpackages):
     native.test_suite(
         name = TAG_ANDROID_EMULATOR,
         tests = collect_subpackages(TAG_ANDROID_EMULATOR),
+    )
+
+    native.test_suite(
+        name = TAG_ANDROID_REDROID,
+        tests = collect_subpackages(TAG_ANDROID_REDROID),
     )
 
     native.test_suite(

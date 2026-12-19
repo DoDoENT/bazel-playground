@@ -1,15 +1,18 @@
 load("//macros:mobile_library.bzl", "mobile_library")
-load("//test-support/android-test/android_instrumentation_test:android_instrumentation_test.bzl", "android_instrumentation_test")
-load("//test-support/android-test/android_instrumentation_test:android_emulator_instrumentation_test.bzl", "android_emulator_instrumentation_test")
+load(
+    "//test-support/android-test/android_instrumentation_test:android_instrumentation_test.bzl",
+    "android_emulator_instrumentation_test",
+    "android_instrumentation_test",
+    "android_redroid_instrumentation_test",
+)
 load(":android_build_config.bzl", "android_build_config")
 load(":android_utils.bzl", "SANITIZER_SUPPORT_LIBS")
-load(":constants.bzl", "TAG_ANDROID", "TAG_ANDROID_EMULATOR")
+load(":constants.bzl", "TAG_ANDROID", "TAG_ANDROID_EMULATOR", "TAG_ANDROID_REDROID")
 load(":test_utils.bzl", "prepare_assets")
 load("@rules_android//android:rules.bzl", "android_binary")
 
 def _android_mobile_test_impl(name, visibility, srcs, copts, conlyopts, cxxopts, linkopts, deps, args, tags, data, skip_packaging_deps_runfiles, defines, local_defines, deploy_resources, size, timeout, shard_count, target_compatible_with):
-    # Always use the same package name, as this makes it easier to monitor test runs with ADB and it's not
-    # possible to run multiple tests simultaneously anyway (they would conflict on the device).
+    # Physical devices run exclusively. Each virtual device gets its own package manager.
     package_name = "com.example.testrunner"
 
     mobile_library(
@@ -122,6 +125,22 @@ def _android_mobile_test_impl(name, visibility, srcs, copts, conlyopts, cxxopts,
         tags = tags + [TAG_ANDROID_EMULATOR, "cpu:2"],  # emulators require 2 CPU cores to run, so we reserve them to prevent overcommit
         test_app = native.package_relative_label(":" + name + "-test-app"),
         shard_count = shard_count,
+    )
+
+    android_redroid_instrumentation_test(
+        name = name + "-redroid",
+        visibility = visibility,
+        # Only the test needs the host kernel. BuildBuddy can still build the APK.
+        local = True,
+        tags = tags + [TAG_ANDROID_REDROID, "cpu:2"],
+        test_app = native.package_relative_label(":" + name + "-test-app"),
+        size = size,
+        timeout = timeout,
+        shard_count = shard_count,
+        target_compatible_with = target_compatible_with + [
+            Label("@platforms//os:linux"),
+            Label("@platforms//cpu:x86_64"),
+        ],
     )
 
 

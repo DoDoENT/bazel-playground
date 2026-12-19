@@ -1,0 +1,28 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+package(default_visibility = ["//:__subpackages__"])
+
+exports_files(["boot.sh"])
+
+cc_binary(
+    name = "enter_guest",
+    testonly = True,
+    srcs = ["enter_guest.c"],
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:linux",
+    ],
+)
+
+cc_binary(
+    name = "libguestclock.so",
+    testonly = True,
+    srcs = ["guestclock.c"],
+    linkshared = True,
+    tags = ["manual"],
+    target_compatible_with = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:android",
+    ],
+)
