@@ -84,3 +84,19 @@ shard's `test.outputs` under `bazel-testlogs/`. CI uploads the test logs as
 ```
 bazel test //:wasm-all --config=wasm
 ```
+
+## Updating pinned Maven dependencies
+
+The Maven dependencies in `MODULE.bazel` are pinned in `*_maven_install.json`
+lock files, which avoids resolving dependency metadata against Maven on every
+build. If you change the `artifacts` or `repositories` of a `maven.install(...)`,
+regenerate the corresponding lock file:
+
+```bash
+REPIN=1 bazel run @android_test_deps//:pin
+REPIN=1 bazel run @@rules_jvm_external++maven+android_ide_common_30_1_3//:pin
+REPIN=1 bazel run @@rules_jvm_external++maven+rules_android_maven//:pin
+```
+
+Commit the updated lock files. Without repinning, the build fails because the
+lock file no longer matches `MODULE.bazel`.

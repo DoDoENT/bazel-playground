@@ -199,7 +199,7 @@ override_repo(rules_android_ndk, "androidndk")
 register_toolchains("@androidsdk//:all", "@androidndk//:all", dev_dependency = True)
 
 bazel_dep(name = "rules_java", version = "10.0.0")
-bazel_dep(name = "protobuf", version = "37.0")
+bazel_dep(name = "protobuf", version = "37.1")
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
 # rules_java 10 removed the `compatibility_proxy` extension that rules_jvm_external 7.2 still uses.
@@ -222,6 +222,7 @@ maven.install(
         "androidx.test:rules:1.7.0",
         "androidx.test.ext:junit:1.3.0",
     ],
+    lock_file = "//:android_test_deps_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
@@ -233,9 +234,10 @@ use_repo(maven, "android_test_deps")
 maven.install(
     name = "android_ide_common_30_1_3",
     artifacts = [
-        "com.google.protobuf:protobuf-java:4.37.0",
-        "com.google.protobuf:protobuf-java-util:4.37.0",
+        "com.google.protobuf:protobuf-java:4.37.1",
+        "com.google.protobuf:protobuf-java-util:4.37.1",
     ],
+    lock_file = "//:android_ide_common_30_1_3_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
@@ -246,9 +248,10 @@ maven.install(
 maven.install(
     name = "rules_android_maven",
     artifacts = [
-        "com.google.protobuf:protobuf-java:4.37.0",
-        "com.google.protobuf:protobuf-java-util:4.37.0",
+        "com.google.protobuf:protobuf-java:4.37.1",
+        "com.google.protobuf:protobuf-java-util:4.37.1",
     ],
+    lock_file = "//:rules_android_maven_maven_install.json",
     repositories = [
         "https://maven.google.com",
         "https://repo1.maven.org/maven2",
