@@ -3,6 +3,13 @@
   "extends": ["group:all"],
   "packageRules": [
     {
+      "description": "Keep ReDroid at Android 12 (API 31), which tools/redroid and boot.sh support",
+      "matchManagers": ["bazel-module"],
+      "matchDepTypes": ["rules_img_pull"],
+      "matchPackageNames": ["index.docker.io/redroid/redroid"],
+      "enabled": false
+    },
+    {
       "matchManagers": ["bazel-module"],
       "postUpgradeTasks": {
         "commands": [

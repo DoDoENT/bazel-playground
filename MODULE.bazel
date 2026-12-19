@@ -142,12 +142,12 @@ pull = use_repo_rule("@rules_img//img:pull.bzl", "pull")
 
 pull(
     name = "redroid_linux_amd64",
-    digest = "sha256:11d58a64bfbde2253d1cce81bff409ff58174980222d1bada232d9ef59181191",
+    digest = "sha256:e6f799d56b9a9a2bbc6224b5b7a6dc744c9b4d878ac856f27f0c4ec793ef55d3",
     layer_handling = "eager",
     platforms = ["linux/amd64"],
     registry = "index.docker.io",
     repository = "redroid/redroid",
-    tag = "14.0.0-240527",
+    tag = "12.0.0_64only-240527",
 )
 
 # Needed to resolve conflict between gazelle and rules_android
