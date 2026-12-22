@@ -23,6 +23,9 @@ common --jobs=100
 # Module maintenance (including Renovate) must work without BuildBuddy credentials.
 # Clear the executor too, since Bazel otherwise uses it as the remote cache endpoint.
 mod --remote_executor= --remote_cache= --experimental_remote_downloader=
+# Same for Renovate's postUpgradeTasks that use `bazel run` (Maven pinning): no remote
+# services and no BES upload, as Renovate has no BuildBuddy API key.
+common:renovate --config=local --bes_backend= --bes_results_url=
 
 common:ci --build_metadata=ROLE=CI
 
