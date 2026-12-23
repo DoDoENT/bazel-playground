@@ -103,10 +103,12 @@ jobs:
             command: bazel test //:host
             extra_flags: ""
           - label: ios
-            command: bazel test //:ios
-            # The Xcode 27 runners are slow: the simulator boot alone takes ~80s and the
-            # tests exceed the default 300s timeout of moderate tests, so allow more time.
-            extra_flags: --config=ios_simulator --test_timeout=900
+            # Build the iOS tests without running them: the Xcode 27 runners are too slow for
+            # the iOS simulator (it never settles, tests time out even with --test_timeout=900),
+            # see https://github.com/actions/runner-images/issues/15553.
+            # Run them locally with `bazel test //:ios --config=ios_simulator`.
+            command: bazel build //:ios
+            extra_flags: --config=ios_simulator
     steps:
       - name: Checkout
         uses: actions/checkout@v7
