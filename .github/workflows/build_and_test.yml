@@ -91,7 +91,9 @@ jobs:
 
   macos:
     name: macOS ${{ matrix.target.label }} (${{ matrix.build_mode }})
-    runs-on: xcode-27
+    # Host builds use the hermetic LLVM toolchain and macOS SDK, so they don't need Xcode and can
+    # use the general macOS pool. Only iOS needs the Xcode 27 image.
+    runs-on: ${{ matrix.target.label == 'ios' && 'xcode-27' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +103,11 @@ jobs:
             command: bazel test //:host
             extra_flags: ""
           - label: ios
-            command: bazel test //:ios
+            # Build the iOS tests without running them: the Xcode 27 runners are too slow for
+            # the iOS simulator (it never settles, tests time out even with --test_timeout=900),
+            # see https://github.com/actions/runner-images/issues/15553.
+            # Run them locally with `bazel test //:ios --config=ios_simulator`.
+            command: bazel build //:ios
             extra_flags: --config=ios_simulator
     steps:
       - name: Checkout
@@ -144,6 +150,12 @@ jobs:
           bazel build //:binaries
           ${{ matrix.target.extra_flags }}
           ${{ steps.flags.outputs.release_flag }}
+
+      # Stop the Bazel server so the runner's post-job cleanup doesn't have to wait for
+      # and terminate the orphaned java process (took 18 minutes on an Xcode 27 runner).
+      - name: Shut down Bazel
+        if: always()
+        run: bazel shutdown
 
   gate:
     name: Build and test gate

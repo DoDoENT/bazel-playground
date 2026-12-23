@@ -11,9 +11,9 @@
   "allowedUnsafeExecutions": ["bazelModDeps"],
   "allowedCommands": [
     "^env -u CARGO_BAZEL_REPIN -u REPIN bazel mod deps --lockfile_mode=update$",
-    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run @android_test_deps//:pin$",
-    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run @@rules_jvm_external\\+\\+maven\\+android_ide_common_30_1_3//:pin$",
-    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run @@rules_jvm_external\\+\\+maven\\+rules_android_maven//:pin$"
+    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run --config=renovate @android_test_deps//:pin$",
+    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run --config=renovate @@rules_jvm_external\\+\\+maven\\+android_ide_common_30_1_3//:pin$",
+    "^env -u CARGO_BAZEL_REPIN -u REPIN REPIN=1 bazel run --config=renovate @@rules_jvm_external\\+\\+maven\\+rules_android_maven//:pin$"
   ],
   "customEnvVariables": {
     "CARGO_BAZEL_REPIN": "true"
