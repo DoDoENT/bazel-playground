@@ -5,6 +5,13 @@ module(name = "playground")
 # Note: This needs to be before rules_cc in order to correctly configure the C++ toolchain.
 # See here why: https://www.smileykeith.com/2025/09/21/understanding-apple-debug-info/
 bazel_dep(name = "apple_support", version = "2.14.0")
+
+# Experiment: C++20 named modules with Xcode's clang (see experiments/cxx20_modules).
+single_version_override(
+    module_name = "apple_support",
+    patch_strip = 1,
+    patches = ["//experiments/cxx20_modules/patches:apple_support_cpp20_modules.patch"],
+)
 bazel_dep(name = "rules_cc", version = "0.2.31")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
@@ -33,6 +40,16 @@ bazel_dep(name = "rules_xcodeproj", version = "4.1.0")
 # 0.8.26 breaks macOS nodeps shared-library links; keep the previous version until fixed.
 # https://github.com/hermeticbuild/hermetic-llvm/issues/893
 bazel_dep(name = "llvm", version = "0.8.28")
+
+# Experiment: teach the hermetic LLVM toolchain rules_cc's C++20 module actions
+# (cpp_modules feature, clang-scan-deps based dependency scanning).
+# See experiments/cxx20_modules.
+single_version_override(
+    module_name = "llvm",
+    version = "0.8.28",
+    patch_strip = 1,
+    patches = ["//experiments/cxx20_modules/patches:llvm_cpp20_modules.patch"],
+)
 
 # The hermetic macOS SDK is intentionally minimal. OpenCV's Cocoa highgui and
 # AVFoundation backends include umbrella headers with a broad framework

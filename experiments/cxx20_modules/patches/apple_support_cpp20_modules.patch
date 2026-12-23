@@ -1,0 +1,147 @@
+diff -ru a/toolchain/BUILD b/toolchain/BUILD
+--- a/toolchain/BUILD	2026-12-23 14:28:00.585332963 +0100
++++ b/toolchain/BUILD	2026-12-23 14:28:13.723508685 +0100
+@@ -146,7 +146,7 @@
+ cc_args(
+     name = "sysroot_args",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
+         # TODO: Should all link actions be here?
+         "@rules_cc//cc/toolchains/actions:objc_executable",
+     ],
+@@ -162,7 +162,7 @@
+ # TODO: This is overriding a magic name from the default feature set but isn't reading the upstream variable
+ negatable_feature(
+     name = "unfiltered_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-Wno-builtin-macro-redefined",
+         "-D__DATE__=\"redacted\"",
+@@ -217,7 +217,7 @@
+ 
+ cc_args(
+     name = "always_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-fstack-protector",
+         "-fcolor-diagnostics",
+@@ -230,7 +230,7 @@
+ 
+ cc_args(
+     name = "fastbuild_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-O0",
+         "-DDEBUG",
+@@ -240,7 +240,7 @@
+ 
+ cc_args(
+     name = "opt_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-g0",
+         "-O2",
+@@ -256,7 +256,7 @@
+ 
+ cc_args(
+     name = "dbg_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-O0",
+         "-DDEBUG",
+@@ -267,20 +267,20 @@
+ 
+ negatable_feature(
+     name = "ns_block_assertions",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = ["-DNS_BLOCK_ASSERTIONS=1"],
+     requires_any_of = [":opt"],
+ )
+ 
+ negatable_feature(
+     name = "debug_prefix_map_pwd_is_dot",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = ["-fdebug-prefix-map=__BAZEL_EXECUTION_ROOT__=."],
+ )
+ 
+ negatable_feature(
+     name = "remap_xcode_path",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [
+         "-fdebug-prefix-map=__BAZEL_XCODE_DEVELOPER_DIR__=/PLACEHOLDER_DEVELOPER_DIR",
+     ],
+@@ -336,7 +336,7 @@
+     name = "default_required_flags",
+     actions = [
+         "@rules_cc//cc/toolchains/actions:link_actions",
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
+     ],
+     args = [
+         "-no-canonical-prefixes",
+@@ -696,7 +696,7 @@
+ negatable_feature(
+     name = "function_sections",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
+         "@rules_cc//cc/toolchains/actions:link_actions",
+     ],
+     args = select({
+@@ -827,7 +827,7 @@
+ 
+ negatable_feature(
+     name = "__layering_check_modulemap",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     data = ["//crosstool:generate_layering_check_modulemap"],
+     env = {"APPLE_SUPPORT_MODULEMAP": "{modulemap}"},
+     format = {"modulemap": "//crosstool:generate_layering_check_modulemap"},
+diff -ru a/toolchain/sanitizers/BUILD b/toolchain/sanitizers/BUILD
+--- a/toolchain/sanitizers/BUILD	2026-12-23 14:28:00.587608006 +0100
++++ b/toolchain/sanitizers/BUILD	2026-12-23 14:28:13.723712810 +0100
+@@ -25,7 +25,7 @@
+ 
+ cc_args(
+     name = "no_asan_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = ["-D_FORTIFY_SOURCE=1"],
+     requires_any_of = [":not_asan"],
+ )
+diff -ru a/toolchain/toolchain_env.bzl b/toolchain/toolchain_env.bzl
+--- a/toolchain/toolchain_env.bzl	2026-12-23 14:28:00.589826882 +0100
++++ b/toolchain/toolchain_env.bzl	2026-12-23 14:28:13.723883935 +0100
+@@ -154,7 +154,7 @@
+ 
+ cc_args(
+     name = "copts",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@rules_cc//cc/toolchains/actions:compile_actions", "@rules_cc//cc/toolchains/actions:cpp20_module_actions"],
+     args = [{c_opts}],
+ )
+ 
+diff -ru a/toolchain/tools/BUILD b/toolchain/tools/BUILD
+--- a/toolchain/tools/BUILD	2026-12-23 14:28:00.592002716 +0100
++++ b/toolchain/tools/BUILD	2026-12-23 14:28:13.724000893 +0100
+@@ -9,6 +9,11 @@
+         "@rules_cc//cc/toolchains/actions:c_compile_actions": ":clang_tool",
+         "@rules_cc//cc/toolchains/actions:cpp_compile": ":clangpp_tool",  # TODO: Switch to cpp_compile_actions
+         "@rules_cc//cc/toolchains/actions:cpp_module_compile": ":clang_tool",  # TODO: switch to clangpp_tool?
++        # C++20 named modules. Xcode has no clang-scan-deps, so the root module
++        # supplies a scanner (hermetic LLVM clang-scan-deps over Xcode clang).
++        "@rules_cc//cc/toolchains/actions:cpp20_module_compile": ":clangpp_tool",
++        "@rules_cc//cc/toolchains/actions:cpp20_module_codegen": ":clangpp_tool",
++        "@rules_cc//cc/toolchains/actions:cpp_module_deps_scanning": "@@//experiments/cxx20_modules/toolchain:deps_scanner",
+         "@rules_cc//cc/toolchains/actions:cpp_header_parsing": ":clang_tool",  # TODO: Switch to clangpp_tool?
+         "@rules_cc//cc/toolchains/actions:objcpp_compile": ":clangpp_tool",
+         "@rules_cc//cc/toolchains/actions:linkstamp_compile": ":clang_tool",  # TODO: switch to clangpp_tool?

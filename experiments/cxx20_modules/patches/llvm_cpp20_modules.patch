@@ -1,0 +1,463 @@
+diff -ruN a/toolchain/args/BUILD.bazel b/toolchain/args/BUILD.bazel
+--- a/toolchain/args/BUILD.bazel	2026-12-23 14:24:19.607394061 +0100
++++ b/toolchain/args/BUILD.bazel	2026-12-23 14:25:47.567479486 +0100
+@@ -1,5 +1,6 @@
+ load("@bazel_lib//:bzl_library.bzl", "bzl_library")
+ load("@rules_cc//cc/toolchains:args.bzl", "cc_args")
++load("@rules_cc//cc/toolchains:feature_constraint.bzl", "cc_feature_constraint")
+ load("@rules_cc//cc/toolchains/impl:documented_api.bzl", "cc_args_list")
+ load("//toolchain/args:llvm_target_triple.bzl", "LLVM_TARGET_TRIPLE")
+ 
+@@ -60,7 +61,7 @@
+ cc_args(
+     name = "clang_target_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+         "@rules_cc//cc/toolchains/actions:link_actions",
+     ],
+     args = ["-target"] + LLVM_TARGET_TRIPLE + select({
+@@ -83,7 +84,7 @@
+ cc_args(
+     name = "clang_cl_target_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+         "@rules_cc//cc/toolchains/actions:link_actions",
+     ],
+     args = select({
+@@ -135,8 +136,6 @@
+             # is safe to disable them globally until the toolchain shipped by
+             # Bazel sets this flag on `use_module_maps`.
+             # https://github.com/llvm/llvm-project/commit/0556138624edf48621dd49a463dbe12e7101f17d
+-            "-Xclang",
+-            "-fno-cxx-modules",
+             "-Wno-module-import-in-extern-c",
+             # This warning would mean we had an error configuring the toolchain or modulemap
+             "-Werror=incomplete-umbrella",
+@@ -145,6 +144,40 @@
+     }),
+ )
+ 
++# EXPERIMENT: -fno-cxx-modules turns off C++20 named modules (`import`), so
++# only pass it when rules_cc's cpp_modules feature is not enabled.
++cc_feature_constraint(
++    name = "cpp_modules_disabled",
++    none_of = ["@rules_cc//cc/toolchains/args/cpp_modules:cpp_modules"],
++)
++
++cc_args(
++    name = "no_cxx_modules",
++    actions = [
++        "@rules_cc//cc/toolchains/actions:compile_actions",
++    ],
++    args = select({
++        "//constraints/windows/abi:msvc": [],
++        "//conditions:default": [
++            "-Xclang",
++            "-fno-cxx-modules",
++        ],
++    }),
++    requires_any_of = [":cpp_modules_disabled"],
++)
++
++# EXPERIMENT: embed the module interface source in the BMI so importers do not
++# try to re-validate it at the (sandbox-specific, absolute) path recorded at
++# BMI-compile time.
++cc_args(
++    name = "cpp20_bmi_args",
++    actions = ["@rules_cc//cc/toolchains/actions:cpp20_module_compile"],
++    args = [
++        "-Xclang",
++        "-fmodules-embed-all-files",
++    ],
++)
++
+ # Toolchain arguments precede feature arguments, keeping -x before the source
+ # path emitted by the legacy features.
+ cc_args(
+@@ -425,7 +458,7 @@
+ cc_args(
+     name = "_ubsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -485,7 +518,7 @@
+ cc_args(
+     name = "cfi_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -539,7 +572,7 @@
+ cc_args(
+     name = "msan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -576,7 +609,7 @@
+ cc_args(
+     name = "dfsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -619,7 +652,7 @@
+ cc_args(
+     name = "nsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -656,7 +689,7 @@
+ cc_args(
+     name = "safestack_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -693,7 +726,7 @@
+ cc_args(
+     name = "rtsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -730,7 +763,7 @@
+ cc_args(
+     name = "tysan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -767,7 +800,7 @@
+ cc_args(
+     name = "tsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -804,7 +837,7 @@
+ cc_args(
+     name = "asan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -841,7 +874,7 @@
+ cc_args(
+     name = "lsan_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fno-omit-frame-pointer",
+@@ -878,7 +911,7 @@
+ cc_args(
+     name = "xray_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fxray-instrument",
+@@ -911,7 +944,7 @@
+ cc_args(
+     name = "fuzzer_compiler_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+     ],
+     args = [
+         "-fsanitize=fuzzer",
+@@ -1118,7 +1151,7 @@
+ cc_args(
+     name = "empty_sysroot_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+         "@rules_cc//cc/toolchains/actions:link_actions",
+     ],
+     args = select({
+diff -ruN a/toolchain/args/macos/BUILD.bazel b/toolchain/args/macos/BUILD.bazel
+--- a/toolchain/args/macos/BUILD.bazel	2026-12-23 14:24:19.622788985 +0100
++++ b/toolchain/args/macos/BUILD.bazel	2026-12-23 14:24:35.778216517 +0100
+@@ -28,7 +28,7 @@
+ cc_args(
+     name = "macos_minimum_os_flags",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+         "@rules_cc//cc/toolchains/actions:link_actions",
+     ],
+     args = ["-mmacosx-version-min={version}"],
+diff -ruN a/toolchain/BUILD.bazel b/toolchain/BUILD.bazel
+--- a/toolchain/BUILD.bazel	2026-12-23 14:24:19.595426972 +0100
++++ b/toolchain/BUILD.bazel	2026-12-23 14:25:47.567786444 +0100
+@@ -403,6 +403,8 @@
+         "//toolchain/args:no_absolute_paths_for_builtins",
+         "//toolchain/args:deterministic_compile_flags",
+         "//toolchain/args:module_map",
++        "//toolchain/args:no_cxx_modules",
++        "//toolchain/args:cpp20_bmi_args",
+         "//toolchain/args:header_module_compile",
+         ":sysroot_flags",
+         ":hermetic_compile_flags",
+@@ -461,6 +463,8 @@
+         "//toolchain/args:no_absolute_paths_for_builtins",
+         "//toolchain/args/windows:deterministic_compile_flags",
+         "//toolchain/args:module_map",
++        "//toolchain/args:no_cxx_modules",
++        "//toolchain/args:cpp20_bmi_args",
+         "//toolchain/args/windows:header_module_compile",
+         ":sysroot_flags",
+         ":hermetic_compile_flags",
+@@ -536,6 +540,8 @@
+         "//toolchain/args:no_absolute_paths_for_builtins",
+         "//toolchain/args:deterministic_compile_flags",
+         "//toolchain/args:module_map",
++        "//toolchain/args:no_cxx_modules",
++        "//toolchain/args:cpp20_bmi_args",
+         ":sysroot_flags",
+         ":hermetic_compile_flags",
+         "@rules_cc//cc/toolchains/args/external_include_paths:external_include_paths",
+@@ -692,3 +698,24 @@
+     srcs = ["bootstrap_stages.bzl"],
+     visibility = ["//visibility:public"],
+ )
++
++# EXPERIMENT: rules_cc's compile_actions / cpp_compile_actions exclude the
++# C++20 module actions (dependency scanning, BMI compile, BMI codegen), so
++# target/sysroot/libc++/sanitizer args never reached them.
++cc_action_type_set(
++    name = "compile_actions_and_cpp20",
++    actions = [
++        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
++    ],
++    visibility = ["//visibility:public"],
++)
++
++cc_action_type_set(
++    name = "cpp_compile_actions_and_cpp20",
++    actions = [
++        "@rules_cc//cc/toolchains/actions:cpp_compile_actions",
++        "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
++    ],
++    visibility = ["//visibility:public"],
++)
+diff -ruN a/toolchain/cc_toolchain.bzl b/toolchain/cc_toolchain.bzl
+--- a/toolchain/cc_toolchain.bzl	2026-12-23 14:24:19.584360383 +0100
++++ b/toolchain/cc_toolchain.bzl	2026-12-23 14:24:19.671146759 +0100
+@@ -118,6 +118,7 @@
+             # TODO: Use rules_cc's layering_check once our minimum version includes https://github.com/bazelbuild/rules_cc/pull/976.
+             "@llvm//toolchain/features:layering_check",
+             "@rules_cc//cc/toolchains/args/layering_check:use_module_maps",
++            "@rules_cc//cc/toolchains/args/cpp_modules:cpp_modules",
+             "@llvm//toolchain/features:static_link_cpp_runtimes",
+             "@llvm//toolchain/features/runtime_library_search_directories:feature",
+             "@llvm//toolchain/features:parse_headers",
+@@ -196,6 +197,7 @@
+             "@llvm//toolchain/features:module_map_home_cwd",
+             "@llvm//toolchain/features:generate_submodules",
+             "@llvm//toolchain/features:module_map_without_extern_module",
++            "@rules_cc//cc/toolchains/args/cpp_modules:feature",
+             # These are "enabled" but they only _actually_ get enabled when the underlying compilation mode is set.
+             # This lets us properly order them before user_compile_flags and user_link_flags below.
+             "@llvm//toolchain/features:opt",
+diff -ruN a/toolchain/features/BUILD.bazel b/toolchain/features/BUILD.bazel
+--- a/toolchain/features/BUILD.bazel	2026-12-23 14:24:19.636394742 +0100
++++ b/toolchain/features/BUILD.bazel	2026-12-23 14:24:35.778443059 +0100
+@@ -59,7 +59,7 @@
+         "@rules_cc//cc/toolchains/actions:cpp_header_parsing",
+         "@rules_cc//cc/toolchains/actions:lto_backend",
+     ],
+-    "//conditions:default": ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    "//conditions:default": ["@llvm//toolchain:compile_actions_and_cpp20"],
+ })
+ 
+ _FINAL_LINK_ACTIONS = [
+@@ -110,7 +110,7 @@
+     name = "no_exceptions_args",
+     # Preserve the generic Clang behavior previously provided by --copt,
+     # whose user_compile_flags expansion covers rules_cc compile_actions.
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@llvm//toolchain:compile_actions_and_cpp20"],
+     args = ["-fno-exceptions"],
+ )
+ 
+@@ -124,7 +124,7 @@
+     name = "no_rtti_args",
+     # Preserve the generic Clang behavior previously provided by --copt,
+     # whose user_compile_flags expansion covers rules_cc compile_actions.
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@llvm//toolchain:compile_actions_and_cpp20"],
+     args = ["-fno-rtti"],
+ )
+ 
+@@ -138,7 +138,7 @@
+     name = "omit_frame_pointer_args",
+     # Preserve the generic Clang behavior previously provided by --copt,
+     # including C compilation and ThinLTO backend code generation.
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@llvm//toolchain:compile_actions_and_cpp20"],
+     args = ["-fomit-frame-pointer"],
+ )
+ 
+diff -ruN a/toolchain/features/legacy/BUILD.bazel b/toolchain/features/legacy/BUILD.bazel
+--- a/toolchain/features/legacy/BUILD.bazel	2026-12-23 14:24:19.648666331 +0100
++++ b/toolchain/features/legacy/BUILD.bazel	2026-12-23 14:24:35.778655475 +0100
+@@ -23,7 +23,7 @@
+ 
+ cc_args(
+     name = "legacy_default_cxx_compile_flags",
+-    actions = ["@rules_cc//cc/toolchains/actions:cpp_compile_actions"],
++    actions = ["@llvm//toolchain:cpp_compile_actions_and_cpp20"],
+     args = ["-std=c++17"],
+ )
+ 
+@@ -59,7 +59,7 @@
+ 
+ cc_args(
+     name = "legacy_default_frame_pointer",
+-    actions = ["@rules_cc//cc/toolchains/actions:compile_actions"],
++    actions = ["@llvm//toolchain:compile_actions_and_cpp20"],
+     # Keep stack frames for debugging, even in opt mode. Product-specific
+     # release policy may deliberately override this later in argument order.
+     args = ["-fno-omit-frame-pointer"],
+@@ -409,7 +409,7 @@
+ cc_args(
+     name = "compiler_input_source_file",
+     actions = [
+-        "@rules_cc//cc/toolchains/actions:compile_actions",
++        "@llvm//toolchain:compile_actions_and_cpp20",
+         "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
+     ],
+     args = ["{source_file}"],
+diff -ruN a/toolchain/llvm/llvm.bzl b/toolchain/llvm/llvm.bzl
+--- a/toolchain/llvm/llvm.bzl	2026-12-23 14:24:19.571943585 +0100
++++ b/toolchain/llvm/llvm.bzl	2026-12-23 14:24:19.670930634 +0100
+@@ -106,6 +106,25 @@
+     )
+ 
+     cc_tool(
++        name = "cpp_module_deps_scanner",
++        src = "@llvm//tools/internal:scan-deps-wrapper",
++        data = [
++            ":builtin_resource_dir",
++            ":clangxx_file",
++            "bin/clang-scan-deps" + suffix,
++        ],
++        env = {
++            "LLVM_CLANGXX": "{clangxx}",
++            "LLVM_CLANG_SCAN_DEPS": "{scan_deps}",
++        },
++        format = {
++            "clangxx": ":clangxx_file",
++            "scan_deps": "bin/clang-scan-deps" + suffix,
++        },
++        allowlist_include_directories = builtin_resource_allowlist_directories,
++    )
++
++    cc_tool(
+         name = "static_library_validator",
+         src = "@llvm//tools/internal:static-library-validator",
+         data = [
+@@ -149,6 +168,8 @@
+         "@rules_cc//cc/toolchains/actions:llvm_profdata": ":llvm-profdata",
+         "@rules_cc//cc/toolchains/actions:objc_compile": ":clang",
+         "@llvm//toolchain:cpp_compile_actions_without_header_parsing": ":clang++",
++        "@rules_cc//cc/toolchains/actions:cpp20_module_compile": ":clang++",
++        "@rules_cc//cc/toolchains/actions:cpp20_module_codegen": ":clang++",
+         "@rules_cc//cc/toolchains/actions:objcopy_embed_data": ":llvm-objcopy",
+         "@rules_cc//cc/toolchains/actions:dwp": ":llvm-dwp",
+         "@rules_cc//cc/toolchains/actions:strip": ":llvm-strip",
+@@ -165,6 +186,7 @@
+ 
+     COMPLETE_ONLY_TOOLS = {
+         "@rules_cc//cc/toolchains/actions:cpp_header_parsing": ":header_parser",
++        "@rules_cc//cc/toolchains/actions:cpp_module_deps_scanning": ":cpp_module_deps_scanner",
+     } | _VALIDATE_STATIC_LIBRARY_TOOL
+ 
+     component_tools(
+diff -ruN a/tools/internal/BUILD.bazel b/tools/internal/BUILD.bazel
+--- a/tools/internal/BUILD.bazel	2026-12-23 14:24:19.558402203 +0100
++++ b/tools/internal/BUILD.bazel	2026-12-23 14:24:19.656119085 +0100
+@@ -38,3 +38,9 @@
+     actual = ":link-wrapper-clang++",
+     visibility = ["//visibility:public"],
+ )
++
++cc_runtime_stage1_hosted_binary(
++    name = "scan-deps-wrapper",
++    srcs = ["scan_deps_wrapper.c"],
++    visibility = ["//visibility:public"],
++)
+diff -ruN a/tools/internal/scan_deps_wrapper.c b/tools/internal/scan_deps_wrapper.c
+--- a/tools/internal/scan_deps_wrapper.c	1970-01-01 01:00:00.000000000 +0100
++++ b/tools/internal/scan_deps_wrapper.c	2026-12-23 14:24:19.653585542 +0100
+@@ -0,0 +1,41 @@
++/* C++20 module dependency scanner wrapper: runs
++ *   clang-scan-deps -format=p1689 -- <clang++> <compile args...>
++ * writing the P1689 output to $DEPS_SCANNER_OUTPUT_FILE. */
++#include <errno.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++
++static const char *require_env(const char *name) {
++  const char *v = getenv(name);
++  if (v == NULL || v[0] == '\0') {
++    fprintf(stderr, "scan_deps_wrapper: required env var %s is not set\n", name);
++    exit(2);
++  }
++  return v;
++}
++
++int main(int argc, char **argv) {
++  const char *out = require_env("DEPS_SCANNER_OUTPUT_FILE");
++  const char *scan_deps = require_env("LLVM_CLANG_SCAN_DEPS");
++  const char *clangxx = require_env("LLVM_CLANGXX");
++
++  char **args = calloc((size_t)argc + 4, sizeof(char *));
++  if (args == NULL) return 2;
++  int n = 0;
++  args[n++] = (char *)scan_deps;
++  args[n++] = "-format=p1689";
++  args[n++] = "--";
++  args[n++] = (char *)clangxx;
++  for (int i = 1; i < argc; ++i) args[n++] = argv[i];
++  args[n] = NULL;
++
++  if (freopen(out, "w", stdout) == NULL) {
++    fprintf(stderr, "scan_deps_wrapper: cannot open %s: %s\n", out, strerror(errno));
++    return 2;
++  }
++  execv(scan_deps, args);
++  fprintf(stderr, "scan_deps_wrapper: execv %s failed: %s\n", scan_deps, strerror(errno));
++  return 2;
++}

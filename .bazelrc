@@ -216,3 +216,11 @@ coverage:ci --spawn_strategy=local --remote_download_outputs=toplevel
 import automatic.bazelrc
 
 try-import user.bazelrc
+
+# C++20 named modules experiment (experiments/cxx20_modules)
+common:cxx20_modules --experimental_cpp_modules
+common:cxx20_modules --@apple_support//toolchain:extra_known_features=//experiments/cxx20_modules/toolchain:known_features
+common:cxx20_modules --@apple_support//toolchain:extra_enabled_features=//experiments/cxx20_modules/toolchain:enabled_features
+# The modules helper tools from @bazel_tools are prebuilt for the host (macOS),
+# but their actions land on the Linux remote executor (Exec format error).
+common:cxx20_modules --strategy=CppAggregateDdi=sandboxed --strategy=CppGenModmap=sandboxed

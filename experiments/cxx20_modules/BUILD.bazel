@@ -1,0 +1,91 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_apple//apple:ios.bzl", "ios_unit_test")
+
+# C++20 named modules experiment. Build with --config=cxx20_modules (see
+# .bazelrc), which turns on --experimental_cpp_modules and injects the module
+# support into apple_support's Xcode toolchain (see ./toolchain).
+#
+# Host (macOS/Linux, hermetic @llvm patched via patches/llvm_cpp20_modules.patch):
+#   bazel test --config=cxx20_modules //experiments/cxx20_modules:modules_test //experiments/cxx20_modules:main_test
+# iOS (apple_support + Xcode clang, patched via patches/apple_support_cpp20_modules.patch):
+#   bazel test --config=ios_simulator --config=cxx20_modules //experiments/cxx20_modules:modules-test-ios
+
+cc_library(
+    name = "math",
+    module_interfaces = ["math.cppm"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    visibility = ["//visibility:public"],
+)
+
+cc_library(
+    name = "greeter",
+    module_interfaces = ["greeter.cppm"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    visibility = ["//visibility:public"],
+    deps = [":math"],
+)
+
+cc_binary(
+    name = "main",
+    srcs = ["main.cc"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    deps = [":greeter"],
+)
+
+# Host tests (hermetic @llvm toolchain).
+cc_test(
+    name = "modules_test",
+    srcs = ["modules_test.cc"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    deps = [
+        ":greeter",
+        ":math",
+        "@googletest//:gtest_main",
+    ],
+)
+
+cc_test(
+    name = "main_test",
+    srcs = ["main.cc"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    deps = [":greeter"],
+)
+
+# iOS simulator test, built like //macros:ios_mobile_test (which does not pass
+# `features` through, and cpp_modules has to be on for the importing sources).
+cc_library(
+    name = "modules-test-srcs",
+    testonly = True,
+    srcs = ["modules_test.cc"],
+    cxxopts = ["-std=c++20"],
+    features = ["cpp_modules"],
+    target_compatible_with = ["@platforms//os:ios"],
+    alwayslink = True,
+    deps = [
+        ":greeter",
+        ":math",
+        "//test-support/ios-test/swift-bridge:googletest-ios-swift-bridge",
+        "@googletest//:gtest_main",
+    ],
+)
+
+ios_unit_test(
+    name = "modules-test-ios",
+    bundle_id = "com.example.cxx20ModulesTests",
+    minimum_os_version = "17.0",
+    runner = "//test-support/ios-test:ios_simulator_test_runner",
+    tags = [
+        "exclusive",
+        "ios",
+    ],
+    target_compatible_with = ["@platforms//os:macos"],
+    test_host = "//test-support/ios-test/GoogleTestHost",
+    deps = [":modules-test-srcs"],
+)

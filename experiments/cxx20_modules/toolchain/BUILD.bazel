@@ -1,0 +1,68 @@
+load("@rules_cc//cc/toolchains:args.bzl", "cc_args")
+load("@rules_cc//cc/toolchains:feature.bzl", "cc_feature")
+load("@rules_cc//cc/toolchains:feature_constraint.bzl", "cc_feature_constraint")
+load("@rules_cc//cc/toolchains:feature_set.bzl", "cc_feature_set")
+load("@rules_cc//cc/toolchains:tool.bzl", "cc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "deps_scanner_sh",
+    srcs = ["deps_scanner.sh.tpl"],
+    outs = ["deps_scanner.sh"],
+    # The scanner runs next to Xcode, so pick the macOS clang-scan-deps.
+    exec_compatible_with = ["@platforms//os:macos"],
+    cmd = "sed 's|%{scanner}|$(execpath @llvm//tools:clang-scan-deps)|' $< > $@ && chmod +x $@",
+    tools = ["@llvm//tools:clang-scan-deps"],
+)
+
+# Mapped to the cpp_module_deps_scanning action by the apple_support patch.
+cc_tool(
+    name = "deps_scanner",
+    src = ":deps_scanner_sh",
+    data = ["@llvm//tools:clang-scan-deps"],
+    # Tags become execution requirements; apple_support's xcode_execution_info
+    # is not visible outside apple_support. The script needs a local Xcode.
+    tags = [
+        "no-remote",
+        "requires-darwin",
+    ],
+)
+
+cc_feature_constraint(
+    name = "cpp_modules_enabled",
+    all_of = ["@rules_cc//cc/toolchains/args/cpp_modules:cpp_modules"],
+)
+
+# Apple clang keeps C++20 named modules (`export module`, `import`) off unless
+# -fcxx-modules is passed, even with -std=c++20.
+cc_args(
+    name = "fcxx_modules_args",
+    actions = [
+        "@rules_cc//cc/toolchains/actions:cpp_compile",
+        "@rules_cc//cc/toolchains/actions:cpp20_module_actions",
+    ],
+    args = ["-fcxx-modules"],
+    requires_any_of = [":cpp_modules_enabled"],
+)
+
+cc_feature(
+    name = "apple_cxx_modules",
+    args = [":fcxx_modules_args"],
+    feature_name = "apple_cxx_modules",
+)
+
+# --@apple_support//toolchain:extra_known_features
+cc_feature_set(
+    name = "known_features",
+    all_of = ["@rules_cc//cc/toolchains/args/cpp_modules:cpp_modules"],
+)
+
+# --@apple_support//toolchain:extra_enabled_features
+cc_feature_set(
+    name = "enabled_features",
+    all_of = [
+        "@rules_cc//cc/toolchains/args/cpp_modules:feature",
+        ":apple_cxx_modules",
+    ],
+)
