@@ -104,7 +104,9 @@ jobs:
             extra_flags: ""
           - label: ios
             command: bazel test //:ios
-            extra_flags: --config=ios_simulator
+            # The Xcode 27 runners are slow: the simulator boot alone takes ~80s and the
+            # tests exceed the default 300s timeout of moderate tests, so allow more time.
+            extra_flags: --config=ios_simulator --test_timeout=900
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -146,6 +148,12 @@ jobs:
           bazel build //:binaries
           ${{ matrix.target.extra_flags }}
           ${{ steps.flags.outputs.release_flag }}
+
+      # Stop the Bazel server so the runner's post-job cleanup doesn't have to wait for
+      # and terminate the orphaned java process (took 18 minutes on an Xcode 27 runner).
+      - name: Shut down Bazel
+        if: always()
+        run: bazel shutdown
 
   gate:
     name: Build and test gate
